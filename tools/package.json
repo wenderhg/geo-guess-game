@@ -1,0 +1,16 @@
+{
+  "name": "globe-guess-tools",
+  "private": true,
+  "description": "Regenerates data/ and flags/ for Globe Guess",
+  "scripts": {
+    "data": "curl -sL -o pop.csv https://raw.githubusercontent.com/datasets/population/main/data/population.csv && curl -sL -o rc.json https://raw.githubusercontent.com/apilayer/restcountries/master/src/main/resources/countriesV2.json && node colors.js && node build.js .."
+  },
+  "dependencies": {
+    "d3-geo": "^3.1.1",
+    "flag-icons": "^7.2.3",
+    "playwright": "*",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2",
+    "world-countries": "^5.1.0"
+  }
+}

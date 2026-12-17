@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Globe Guess</title>
+<meta name="claude:search" content="A colorful geography quiz game with real flags and a world map. Players guess countries from flags, pick flags, capitals, populations, flag colors, map locations, neighbors and continents, with points, streaks and hot-seat multiplayer. Similar to a trivia or flag quiz.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="bg"></div>
+
+<header id="topbar">
+  <button class="brand" id="homeBtn" title="Back to setup">🌍 <span class="txt">Globe Guess</span></button>
+  <div id="scorebar"></div>
+  <button class="pill" id="seenBtn" title="Countries seen in this session">📜 <span class="txt">Seen</span> <span id="seenCount">0</span></button>
+</header>
+
+<main id="app"></main>
+
+<!-- Seen countries drawer -->
+<aside id="drawer" class="hidden">
+  <div class="drawer-head">
+    <h2>Seen this session</h2>
+    <button class="icon" id="drawerClose" aria-label="Close">✕</button>
+  </div>
+  <input id="seenFilter" placeholder="Filter…" autocomplete="off">
+  <div id="seenList"></div>
+  <button class="pill danger" id="resetSession">Start a new session (clear list)</button>
+</aside>
+
+<!-- Country info card -->
+<div id="modal" class="hidden"><div id="modalCard"></div></div>
+
+<!-- One copy of the world map, reused by every map through <use> -->
+<svg id="worldDefs" width="0" height="0" style="position:absolute"><defs><g id="worldBase"></g></defs></svg>
+
+<script src="data/countries.js"></script>
+<script src="data/world.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
