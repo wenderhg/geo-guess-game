@@ -10,7 +10,55 @@ const EXTRA_COUNTRIES = new Set(['PSE', 'VAT', 'UNK', 'TWN', 'ESH']);
 const COLOR_HEX = { red: '#e53935', orange: '#fb8c00', yellow: '#fdd835', green: '#2e9e48', blue: '#1e6fe0', white: '#ffffff', black: '#222222', brown: '#7b4a2e', purple: '#8e24aa' };
 const BASIC_COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'white', 'black'];
 const PLAYER_COLORS = ['#ff5470', '#2ec4b6', '#ffb703', '#7b5cff', '#118ab2', '#06d6a0', '#ef476f', '#8338ec'];
-const CONTINENTS = ['Africa', 'Asia', 'Europe', 'North America', 'South America', 'Oceania', 'Antarctica'];
+const CONTINENTS = ['Africa', 'Asia', 'Europe', 'North America', 'Central America', 'South America', 'Oceania', 'Antarctica'];
+const EVENTS = window.EVENTS || {};
+const fmtYear = y => (y < 0 ? `${-y} BCE` : String(y));
+
+// Shown as a bonus after a right answer. Flag facts in them are true.
+const JOKES = [
+  "Why did the flag win the race? It had pole position!",
+  "What do you call a flag that tells jokes? A pun-nant.",
+  "How do flags say hello? With a big wave, of course.",
+  "What's a flag's favorite day of the week? Fly-day!",
+  "I tried to tell a flag joke, but it didn't fly.",
+  "Why are flagpoles bad at hide and seek? They always stand out.",
+  "What's a flag's favorite exercise? Pole-ups.",
+  "Why did the student bring a flag to the exam? To show their true colors.",
+  "Old flags never die. They just fade away.",
+  "What did one flag say to the other? Nothing. It just waved.",
+  "Why do flags make great friends? They always wave back.",
+  "What do you call a flag on a day with no wind? Totally hung up.",
+  "Why did the flag get a promotion? It always rose to the top.",
+  "What music do flags like best? Anything with a good wave.",
+  "Why don't flags ever finish arguments? They just wave them off.",
+  "I'd tell you a joke about vexillology (the study of flags), but only true flag fans would get it.",
+  "Why was the flag never lonely? It always had a pole to lean on.",
+  "What do flags eat for breakfast? Ban-ana pancakes.",
+  "Why did the flag go to the doctor? It was feeling a little run-down.",
+  "Why did the flag love the beach? Great breeze, zero wrinkles.",
+  "What's a flag's favorite game? Capture the... oh wait.",
+  "Why did the flag sit out the game? It was all flagged out.",
+  "Nepal's flag isn't a rectangle. It just likes to stand out from the crowd.",
+  "Switzerland's flag is square, with a white cross. A big plus!",
+  "Paraguay's flag has a different emblem on each side. Every story has two sides!",
+  "Cyprus put its own map on its flag. Never getting lost again!",
+  "Brazil's flag shows the starry sky over Rio de Janeiro. Talk about starry-eyed!",
+  "Japan's flag is a red circle on white. Minimalism level: expert.",
+  "Canada's flag has a maple leaf. A really sweet design.",
+  "Lebanon's flag has a cedar tree. Deeply rooted in tradition!",
+  "Kiribati's flag has a frigatebird over a rising sun. The early bird gets the flag!",
+  "Mexico's flag has an eagle on a cactus. Prickly seat, great view.",
+  "Uganda's flag has a crested crane on it. Feathered and fabulous!",
+  "Bhutan's flag has a dragon on it. Hot design!",
+  "The Vatican's flag is square too. Small country, neat corners.",
+  "Why did the flag never get lost at sea? It followed the stars.",
+  "A flag walked into a room and everyone stood up. Best entrance ever.",
+  "Why was the flag so good at its job? It never let anyone down... except at sunset.",
+  "Why don't flags ever get bored? There's always something to wave about.",
+  "A flag got a compliment and blushed. Now it's mostly red.",
+];
+let jokeBag = [];
+const nextJoke = () => { if (!jokeBag.length) jokeBag = shuffle(JOKES); return jokeBag.pop(); };
 
 const TYPES = {
   flag:       { emo: '🏳️', name: 'Flag → Country', desc: 'See a flag, name the country' },
@@ -21,6 +69,7 @@ const TYPES = {
   map:        { emo: '🗺️', name: 'On the map', desc: 'Where is it in the world?' },
   neighbors:  { emo: '🤝', name: 'Neighbors', desc: 'Who shares a border?' },
   continent:  { emo: '🌎', name: 'Continent', desc: 'Which part of the world?' },
+  history:    { emo: '🏺', name: 'History', desc: 'Events and where they belong' },
 };
 
 // ---------- small helpers ----------
@@ -168,7 +217,11 @@ const eligible = {
   map: () => true,
   neighbors: c => c.borders.filter(b => BY_ID[b]).length > 0,
   continent: () => true,
+  history: c => (EVENTS[c.id] || []).length >= 2,
 };
+// Central America and North America overlap in everyday use: never offer one as a wrong answer for the other.
+const continentWrong = c => CONTINENTS.filter(k => k !== c.continent && k !== 'Antarctica' &&
+  !(c.continent.endsWith(' America') && k.endsWith(' America') && k !== 'South America' && c.continent !== 'South America'));
 
 function build(type, c) {
   const q = { type, country: c, options: [], visual: '', typeable: false, accept: [] };
@@ -196,7 +249,7 @@ function build(type, c) {
       if (Math.random() < 0.65) {
         q.prompt = `What is the capital of <span class="hl">${nameOf(c)}</span>?`;
         q.options = [opt(esc(c.capital[0]), true), ...others(c, 3, ok).map(o => opt(esc(o.capital[0]), false))];
-        q.accept = c.capital; q.answer = c.capital.join(' / ');
+        q.accept = [...c.capital, ...(c.capitalAlt || [])]; q.answer = c.capital.join(' / ');
       } else {
         q.prompt = `<span class="hl">${esc(c.capital[0])}</span> is the capital of which country?`;
         q.options = [opt(nameOf(c), true), ...others(c, 3, ok).map(o => opt(nameOf(o), false))];
@@ -305,10 +358,38 @@ function build(type, c) {
     case 'continent': {
       q.prompt = `Which continent is <span class="hl">${nameOf(c)}</span> in?`;
       q.visual = `<img class="flag-big" style="width:min(200px,50vw)" src="${flagUrl(c)}" alt="">`;
-      const wrong = shuffle(CONTINENTS.filter(k => k !== c.continent && k !== 'Antarctica')).slice(0, 3);
+      const wrong = shuffle(continentWrong(c)).slice(0, 3);
       q.options = [opt(c.continent, true), ...wrong.map(k => opt(k, false))];
-      q.typeable = true; q.accept = [c.continent, ...(c.continent.includes('America') ? [] : [])];
+      q.typeable = true; q.accept = [c.continent];
       q.answer = c.continent;
+      break;
+    }
+    case 'history': {
+      const evs = EVENTS[c.id];
+      const ev = pick(evs);
+      const evLine = e => `<b>${fmtYear(e.year)}</b> · ${esc(e.text)}`;
+      const r = Math.random();
+      if (r < 0.5) {
+        q.prompt = 'Which country is this part of the history of?';
+        q.visual = `<div class="event">${evLine(ev)}</div>`;
+        q.options = [opt(nameOf(c), true), ...others(c, 3, o => eligible.history(o)).map(o => opt(nameOf(o), false))];
+        q.typeable = true; q.accept = [c.name, c.official, ...c.alt];
+        q.answer = c.name;
+      } else if (r < 0.8) {
+        q.prompt = `Which of these happened in <span class="hl">${nameOf(c)}</span>?`;
+        q.visual = `<img class="flag-big" style="width:min(160px,40vw)" src="${flagUrl(c)}" alt="">`;
+        const wrong = others(c, 3, o => eligible.history(o)).map(o => pick(EVENTS[o.id]));
+        q.options = [opt(evLine(ev), true), ...wrong.map(e => opt(evLine(e), false))];
+        q.kind = 'events';
+        q.answer = `${fmtYear(ev.year)}: ${ev.text}`;
+      } else {
+        q.prompt = 'Which part of the world is this history from?';
+        q.visual = `<div class="event">${evLine(ev)}</div>`;
+        const wrong = shuffle(continentWrong(c)).slice(0, 3);
+        q.options = [opt(c.continent, true), ...wrong.map(k => opt(k, false))];
+        q.typeable = true; q.accept = [c.continent];
+        q.answer = `${c.continent} (${c.name})`;
+      }
       break;
     }
   }
@@ -606,6 +687,7 @@ function finish(ok, typed, judged, timeout) {
       ${showAnswer ? `<span>${ok ? '' : 'Answer: '}<b>${esc(q.answer)}</b></span>` : ''}
       ${ok ? `<span class="pts">+${pts}</span>` : ''}</div>`}
     ${judged && ok ? `<div class="feedback good pop">✅ ${msg} <span class="pts">+${pts}</span></div>` : ''}
+    ${ok ? `<div class="joke pop">🏳️ <span>${esc(nextJoke())}</span></div>` : ''}
     ${q.extraFacts ? `<p class="sub" style="margin-top:10px">${esc(q.extraFacts)}</p>` : ''}
     <div class="fact-wrap">${factsHtml(c)}</div>
     <div class="actions">
@@ -663,7 +745,7 @@ function factsHtml(c) {
       ${c.official !== c.name ? `<p class="sub">${esc(c.official)}</p>` : ''}
       <dl>
         <dt>Capital</dt><dd>${esc(c.capital.join(', ') || '—')}</dd>
-        <dt>Continent</dt><dd>${esc(c.continent)}${c.subregion ? ` · ${esc(c.subregion)}` : ''}</dd>
+        <dt>Continent</dt><dd>${esc(c.continent)}${c.subregion && c.subregion !== c.continent ? ` · ${esc(c.subregion)}` : ''}</dd>
         <dt>Population</dt><dd>${c.pop ? fmtPop(c.pop) + (c.popYear ? ` <span class="sub">(${c.popYear})</span>` : '') : 'uninhabited'}</dd>
         <dt>Area</dt><dd>${fmtArea(c.area)}</dd>
         <dt>Neighbors</dt><dd>${nb.length ? nb.map(o => `<button class="link" data-show="${o.id}">${esc(o.name)}</button>`).join(', ') : (c.landlocked ? '—' : 'None — surrounded by sea')}</dd>
@@ -672,6 +754,8 @@ function factsHtml(c) {
         ${!c.un && !EXTRA_COUNTRIES.has(c.id) ? `<dt>Status</dt><dd>Territory</dd>` : ''}
       </dl>
     </div></div>
+    ${(EVENTS[c.id] || []).length ? `<h3>History</h3><ul class="events">${EVENTS[c.id].slice().sort((a, b) => a.year - b.year)
+      .map(e => `<li><b>${fmtYear(e.year)}</b> ${esc(e.text)}</li>`).join('')}</ul>` : ''}
     ${mapSvg(c, { zoom: true, cls: 'map-big' })}`;
 }
 function bindFactLinks(root) {

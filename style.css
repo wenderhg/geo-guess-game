@@ -210,3 +210,13 @@ h3 { margin: 18px 0 8px; font-size: 1rem; text-transform: uppercase; letter-spac
 .confetti { position: fixed; top: -20px; width: 10px; height: 14px; z-index: 50; pointer-events: none; animation: fall linear forwards; }
 @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
 @media (max-width: 560px) { .options.colors { grid-template-columns: 1fr; } }
+
+/* history */
+.event { max-width: 640px; padding: 18px 22px; border-radius: 16px; background: #fff7e0; border: 3px dashed #ffb703; font-size: 1.2rem; font-weight: 700; text-align: center; line-height: 1.4; }
+.event b { color: #c2410c; }
+.opt.events { font-size: 1rem; font-weight: 700; line-height: 1.35; }
+@media (max-width: 700px) { .options.events { grid-template-columns: 1fr; } }
+ul.events { margin: 0; padding-left: 20px; }
+ul.events li { margin: 4px 0; }
+ul.events b { color: #c2410c; }
+.joke { margin-top: 12px; padding: 12px 16px; border-radius: 14px; background: #fff3c4; color: #7a4b00; font-weight: 800; display: flex; gap: 10px; align-items: center; }

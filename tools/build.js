@@ -27,7 +27,12 @@ const POP_FIX = { UNK: 1586000, ESH: 590000, TWN: 23400000, VAT: 800 };
 const flagColors = JSON.parse(fs.readFileSync('flagcolors.json', 'utf8'));
 
 function continent(c) {
-  if (c.region === 'Americas') return c.subregion === 'South America' ? 'South America' : 'North America';
+  if (c.region === 'Americas') {
+    if (c.subregion === 'South America') return 'South America';
+    // the seven countries of the Central American isthmus; Mexico and the Caribbean stay in North America
+    if (c.subregion === 'Central America' && c.cca3 !== 'MEX') return 'Central America';
+    return 'North America';
+  }
   if (c.region === 'Antarctic') return 'Antarctica';
   return c.region;
 }
@@ -86,6 +91,23 @@ for (const c of countries) {
 // background land: everything not assigned to a country (e.g. Somaliland, N. Cyprus)
 let extra = '';
 for (const f of fc.features) if (!f.id || !usedNums.has(f.id)) { const d = pathGen(f); if (d) extra += d; }
+
+// ---- manual corrections to the source data (checked by hand)
+const FIX = {
+  LKA: { capital: ['Sri Jayawardenepura Kotte', 'Colombo'], borders: [] },  // no land border with India
+  BOL: { capital: ['Sucre', 'La Paz'] },        // Sucre is constitutional, La Paz the seat of government
+  SWZ: { capital: ['Mbabane', 'Lobamba'] },     // Mbabane executive, Lobamba legislative/royal
+  MNG: { capital: ['Ulaanbaatar'], capitalAlt: ['Ulan Bator'] },
+  MYS: { capital: ['Kuala Lumpur', 'Putrajaya'] },  // Putrajaya is the administrative capital
+  ESH: { capital: ['Laayoune'], capitalAlt: ['El Aaiún'] },
+  HKG: { capital: [] },                          // no capital city
+};
+for (const c of out) if (FIX[c.id]) Object.assign(c, FIX[c.id]);
+// borders must always be mutual
+const ids = Object.fromEntries(out.map(c => [c.id, c]));
+for (const c of out) for (const b of c.borders) {
+  if (!ids[b] || !ids[b].borders.includes(c.id)) throw new Error(`border ${c.id}->${b} is not mutual`);
+}
 
 out.sort((a, b) => a.name.localeCompare(b.name));
 fs.writeFileSync(path.join(OUT, 'data', 'countries.js'),
